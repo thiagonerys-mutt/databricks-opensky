@@ -1,0 +1,831 @@
+{
+  "datasets": [
+    {
+      "name": "5af8f091",
+      "displayName": "kpi_latest_snapshot",
+      "queryLines": [
+        "SELECT\n",
+        "  snapshot_ts,\n",
+        "  aircraft,\n",
+        "  airborne,\n",
+        "  on_ground,\n",
+        "  ROUND(avg_altitude_m, 1) AS avg_altitude_m,\n",
+        "  ROUND(max_velocity_kmh, 1) AS max_velocity_kmh\n",
+        "FROM datalake_prd.opensky_gold.traffic_by_snapshot\n",
+        "WHERE snapshot_ts = (\n",
+        "  SELECT MAX(snapshot_ts)\n",
+        "  FROM datalake_prd.opensky_gold.traffic_by_snapshot\n",
+        ");"
+      ]
+    },
+    {
+      "name": "bacd7995",
+      "displayName": "traffic_over_time",
+      "queryLines": [
+        "SELECT\n",
+        "  snapshot_ts,\n",
+        "  aircraft,\n",
+        "  airborne,\n",
+        "  on_ground,\n",
+        "  ROUND(avg_altitude_m, 1) AS avg_altitude_m,\n",
+        "  ROUND(max_velocity_kmh, 1) AS max_velocity_kmh\n",
+        "FROM datalake_prd.opensky_gold.traffic_by_snapshot\n",
+        "ORDER BY snapshot_ts ASC;"
+      ]
+    },
+    {
+      "name": "5ef98eac",
+      "displayName": "top_10_countries",
+      "queryLines": [
+        "SELECT\n",
+        "  origin_country,\n",
+        "  aircraft,\n",
+        "  observations,\n",
+        "  ROUND(avg_velocity_kmh, 1) AS avg_velocity_kmh,\n",
+        "  first_seen,\n",
+        "  last_seen\n",
+        "FROM datalake_prd.opensky_gold.traffic_by_country\n",
+        "ORDER BY aircraft DESC, observations DESC\n",
+        "LIMIT 10;"
+      ]
+    },
+    {
+      "name": "b019e5e8",
+      "displayName": "top_aircraft",
+      "queryLines": [
+        "SELECT\n",
+        "  icao24,\n",
+        "  COALESCE(callsign, 'N/A') AS callsign,\n",
+        "  origin_country,\n",
+        "  observations,\n",
+        "  ROUND(max_altitude_m, 1) AS max_altitude_m,\n",
+        "  ROUND(max_velocity_kmh, 1) AS max_velocity_kmh,\n",
+        "  first_seen,\n",
+        "  last_seen\n",
+        "FROM datalake_prd.opensky_gold.aircraft_summary\n",
+        "ORDER BY observations DESC, max_velocity_kmh DESC\n",
+        "LIMIT 20;"
+      ]
+    },
+    {
+      "name": "8e18d3c4",
+      "displayName": "latest_positions_map",
+      "queryLines": [
+        "SELECT\n",
+        "  icao24,\n",
+        "  COALESCE(callsign, icao24) AS callsign,\n",
+        "  origin_country,\n",
+        "  snapshot_ts,\n",
+        "  latitude,\n",
+        "  longitude,\n",
+        "  ROUND(baro_altitude, 1) AS baro_altitude_m,\n",
+        "  ROUND(velocity * 3.6, 1) AS velocity_kmh,\n",
+        "  on_ground\n",
+        "FROM datalake_prd.opensky_silver.state_vectors\n",
+        "WHERE snapshot_ts = (\n",
+        "  SELECT MAX(snapshot_ts)\n",
+        "  FROM datalake_prd.opensky_silver.state_vectors\n",
+        ");"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "f5cc9596",
+      "displayName": "Dashboards",
+      "layout": [
+        {
+          "widget": {
+            "name": "9b13be80",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5af8f091",
+                  "fields": [
+                    {
+                      "name": "sum(avg_altitude_m)",
+                      "expression": "SUM(`avg_altitude_m`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">Avg Altitude</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(avg_altitude_m)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 6,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ef2e6055",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5af8f091",
+                  "fields": [
+                    {
+                      "name": "minutely(snapshot_ts)",
+                      "expression": "DATE_TRUNC(\"MINUTE\", `snapshot_ts`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "DATE_TRUNC(\"MINUTE\", `snapshot_ts`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Latest Snapshot</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "period": {
+                  "fieldName": "minutely(snapshot_ts)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 6,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "026359db",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5af8f091",
+                  "fields": [
+                    {
+                      "name": "sum(airborne)",
+                      "expression": "SUM(`airborne`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">Airborne</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(airborne)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "d48a1c7f",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "8e18d3c4",
+                  "fields": [
+                    {
+                      "name": "countdistinct(icao24)",
+                      "expression": "COUNT(DISTINCT `icao24`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">Distinct Aircrafts</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(icao24)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 4,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "13667f50",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5af8f091",
+                  "fields": [
+                    {
+                      "name": "sum(aircraft)",
+                      "expression": "SUM(`aircraft`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">Number of Aircrafts</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(aircraft)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "11ed4732",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "8e18d3c4",
+                  "fields": [
+                    {
+                      "name": "countdistinct(origin_country)",
+                      "expression": "COUNT(DISTINCT `origin_country`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">Distinct Countries</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "countdistinct(origin_country)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "a4711219",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "5af8f091",
+                  "fields": [
+                    {
+                      "name": "minutely(snapshot_ts)",
+                      "expression": "DATE_TRUNC(\"MINUTE\", `snapshot_ts`)"
+                    },
+                    {
+                      "name": "sum(on_ground)",
+                      "expression": "SUM(`on_ground`)"
+                    }
+                  ],
+                  "disaggregated": false,
+                  "orders": [
+                    {
+                      "direction": "DESC",
+                      "expression": "DATE_TRUNC(\"MINUTE\", `snapshot_ts`)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "showDescription": false,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block\">On ground</span>",
+                  "fields": []
+                }
+              },
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(on_ground)"
+                },
+                "period": {
+                  "fieldName": "minutely(snapshot_ts)"
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "0524bed6",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "<span style=\"text-align:center;display:block;\"><span style=\"font-size: 18px;\">Aircraft State (Latest Snapshot)</span></span>"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "ba3bac0e",
+            "spec": {
+              "widgetType": "text",
+              "version": 1,
+              "encodings": {
+                "text": {
+                  "lines": [
+                    "<span style=\"text-align:center;display:block\"><span style=\"font-size:18px\">Total</span></span>"
+                  ],
+                  "fields": []
+                }
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "b4557f80",
+      "displayName": "Charts",
+      "layout": [
+        {
+          "widget": {
+            "name": "traffic-over-time",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bacd7995",
+                  "fields": [
+                    {
+                      "name": "minutely(snapshot_ts)",
+                      "expression": "DATE_TRUNC(\"MINUTE\", `snapshot_ts`)"
+                    },
+                    {
+                      "name": "sum(aircraft)",
+                      "expression": "SUM(`aircraft`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Traffic over time</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "area",
+              "encodings": {
+                "x": {
+                  "fieldName": "minutely(snapshot_ts)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "sum(aircraft)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 1,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "ecea15dd",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bacd7995",
+                  "fields": [
+                    {
+                      "name": "secondly(snapshot_ts)",
+                      "expression": "DATE_TRUNC(\"SECOND\", `snapshot_ts`)"
+                    },
+                    {
+                      "name": "sum(airborne)",
+                      "expression": "SUM(`airborne`)"
+                    },
+                    {
+                      "name": "sum(on_ground)",
+                      "expression": "SUM(`on_ground`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Airborne vs on ground</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "secondly(snapshot_ts)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "fields": [
+                    {
+                      "fieldName": "sum(airborne)",
+                      "displayName": "Airborne"
+                    },
+                    {
+                      "fieldName": "sum(on_ground)",
+                      "displayName": "On ground"
+                    }
+                  ]
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "84dec515",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "8e18d3c4",
+                  "fields": [
+                    {
+                      "name": "on_ground",
+                      "expression": "`on_ground`"
+                    },
+                    {
+                      "name": "velocity_kmh",
+                      "expression": "`velocity_kmh`"
+                    },
+                    {
+                      "name": "latitude",
+                      "expression": "`latitude`"
+                    },
+                    {
+                      "name": "longitude",
+                      "expression": "`longitude`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "<span style=\"text-align:center;display:block;\">Current positions</span>",
+                  "fields": []
+                }
+              },
+              "version": 3,
+              "widgetType": "scatter",
+              "encodings": {
+                "x": {
+                  "fieldName": "latitude",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "y": {
+                  "fieldName": "longitude",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                },
+                "color": {
+                  "fieldName": "on_ground",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "size": {
+                  "fieldName": "velocity_kmh",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 7,
+            "width": 6,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "date",
+            "queries": [
+              {
+                "name": "dashboards/01f1f8d3df0d1a71bf2c5a5b6668e625/datasets/01f1f8d5896a1fb0bfedd8759972a805_snapshot_ts",
+                "query": {
+                  "datasetName": "bacd7995",
+                  "fields": [
+                    {
+                      "name": "snapshot_ts",
+                      "expression": "`snapshot_ts`"
+                    },
+                    {
+                      "name": "snapshot_ts_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "value": "Date",
+                  "fields": []
+                }
+              },
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "snapshot_ts",
+                    "queryName": "dashboards/01f1f8d3df0d1a71bf2c5a5b6668e625/datasets/01f1f8d5896a1fb0bfedd8759972a805_snapshot_ts"
+                  }
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 0,
+            "width": 6,
+            "height": 1
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "20f28c2d",
+      "displayName": "Global Filters",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1"
+    },
+    {
+      "name": "b14ff970",
+      "displayName": "AI",
+      "layout": [
+        {
+          "widget": {
+            "name": "2e51f2d4",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "bacd7995",
+                  "fields": [
+                    {
+                      "name": "hourly(snapshot_ts)",
+                      "expression": "DATE_TRUNC(\"HOUR\", `snapshot_ts`)"
+                    },
+                    {
+                      "name": "avg(airborne)",
+                      "expression": "AVG(`airborne`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "frame": {
+                "showTitle": true,
+                "title": {
+                  "fields": [],
+                  "value": "Airborne aircraft per hour"
+                }
+              },
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "hourly(snapshot_ts)",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(airborne)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "data": {
+                "queryName": "main_query"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 1,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1"
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    },
+    "applyModeEnabled": false
+  }
+}

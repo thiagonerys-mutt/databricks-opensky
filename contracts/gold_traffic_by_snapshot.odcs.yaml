@@ -1,0 +1,94 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: opensky-gold-traffic-by-snapshot
+name: gold_traffic_by_snapshot
+version: 1.0.0
+status: active
+domain: flight-tracking
+description:
+  purpose: Aggregated air traffic metrics per API snapshot around Ezeiza Airport.
+team:
+  - username: thiago.nerys@muttdata.ai
+    role: owner
+schema:
+  - name: traffic_by_snapshot
+    physicalName: datalake_prd.opensky_gold.traffic_by_snapshot
+    logicalType: object
+    properties:
+      - name: snapshot_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        description: Time of the snapshot (UTC).
+      - name: aircraft
+        logicalType: integer
+        physicalType: BIGINT
+        required: true
+        description: Unique aircraft count in the snapshot.
+        quality:
+          - name: aircraft_non_negative
+            description: Total aircraft must be >= 0.
+            type: custom
+            engine: spark-sql
+            implementation: "aircraft >= 0"
+            severity: error
+            customProperties:
+              - property: action
+                value: fail
+      - name: on_ground
+        logicalType: integer
+        physicalType: BIGINT
+        required: true
+        description: Count of aircraft on the ground.
+        quality:
+          - name: on_ground_non_negative
+            description: On-ground aircraft count must be >= 0.
+            type: custom
+            engine: spark-sql
+            implementation: "on_ground >= 0"
+            severity: error
+            customProperties:
+              - property: action
+                value: fail
+      - name: airborne
+        logicalType: integer
+        physicalType: BIGINT
+        required: true
+        description: Count of airborne aircraft (aircraft - on_ground).
+        quality:
+          - name: airborne_non_negative
+            description: Airborne aircraft count must be >= 0.
+            type: custom
+            engine: spark-sql
+            implementation: "airborne >= 0"
+            severity: error
+            customProperties:
+              - property: action
+                value: fail
+      - name: avg_altitude_m
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Average barometric altitude of airborne aircraft in meters.
+      - name: max_velocity_kmh
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Maximum recorded ground speed in km/h.
+      - name: processed_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: true
+        description: Time processed in Gold (UTC).
+slaProperties:
+  - property: latency
+    value: 15
+    unit: m
+  - property: frequency
+    value: 1
+    unit: m
+  - property: retention
+    value: 365
+    unit: d

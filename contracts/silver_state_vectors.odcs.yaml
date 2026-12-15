@@ -1,0 +1,198 @@
+apiVersion: v3.0.2
+kind: DataContract
+id: opensky-silver-state-vectors
+name: silver_state_vectors
+version: 1.0.0
+status: active
+domain: flight-tracking
+description:
+  purpose: Clean, deduplicated aircraft positions around Ezeiza Airport.
+team:
+  - username: thiago.nerys@muttdata.ai
+    role: owner
+schema:
+  - name: state_vectors
+    physicalName: datalake_prd.opensky_silver.state_vectors
+    logicalType: object
+    properties:
+      - name: icao24
+        logicalType: string
+        physicalType: STRING
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 1
+        description: 24-bit ICAO transponder address (hex, lowercase).
+        quality:
+          - name: icao24_format
+            description: Six lowercase hexadecimal characters.
+            type: custom
+            engine: spark-sql
+            implementation: "icao24 RLIKE '^[0-9a-f]{6}$'"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: callsign
+        logicalType: string
+        physicalType: STRING
+        required: false
+        description: Callsign without padding spaces; NULL if not reported.
+      - name: origin_country
+        logicalType: string
+        physicalType: STRING
+        required: false
+        description: Country of aircraft registration.
+      - name: snapshot_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: true
+        primaryKey: true
+        primaryKeyPosition: 2
+        description: Time of the API snapshot (UTC).
+      - name: position_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: false
+        description: Time of the last reported position (UTC).
+      - name: last_contact_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: false
+        description: Time of the last message of any type (UTC).
+      - name: latitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: WGS-84 latitude in decimal degrees.
+        quality:
+          - name: latitude_range
+            description: Valid latitude between -90 and 90 degrees.
+            type: custom
+            engine: spark-sql
+            implementation: "latitude BETWEEN -90 AND 90"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: longitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: true
+        description: WGS-84 longitude in decimal degrees.
+        quality:
+          - name: longitude_range
+            description: Valid longitude between -180 and 180 degrees.
+            type: custom
+            engine: spark-sql
+            implementation: "longitude BETWEEN -180 AND 180"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: baro_altitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Barometric altitude in meters.
+        quality:
+          - name: baro_altitude_range
+            description: Physically plausible barometric altitude between -500 and 20000 meters.
+            type: custom
+            engine: spark-sql
+            implementation: "baro_altitude BETWEEN -500 AND 20000"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: geo_altitude
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Geometric altitude in meters.
+      - name: on_ground
+        logicalType: boolean
+        physicalType: BOOLEAN
+        required: false
+        description: True if the aircraft is on the ground.
+      - name: velocity
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Ground speed in meters per second.
+        quality:
+          - name: velocity_range
+            description: Ground speed between 0 and 400 m/s.
+            type: custom
+            engine: spark-sql
+            implementation: "velocity BETWEEN 0 AND 400"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: true_track
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Heading in decimal degrees (0 = north).
+      - name: vertical_rate
+        logicalType: number
+        physicalType: DOUBLE
+        required: false
+        description: Vertical rate in m/s (> 0 climbing, < 0 descending).
+      - name: squawk
+        logicalType: string
+        physicalType: STRING
+        required: false
+        description: 4-digit transponder squawk code.
+      - name: position_source
+        logicalType: string
+        physicalType: STRING
+        required: true
+        description: Origin of position report (ADS-B, ASTERIX, MLAT, or FLARM).
+        quality:
+          - name: position_source_valid
+            description: Accepted position source values.
+            type: custom
+            engine: spark-sql
+            implementation: "position_source IN ('ADS-B', 'ASTERIX', 'MLAT', 'FLARM')"
+            severity: error
+            customProperties:
+              - property: action
+                value: drop
+      - name: run_id
+        logicalType: string
+        physicalType: STRING
+        required: true
+        description: Identifier of the Bronze API ingestion run.
+      - name: ingestion_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: true
+        description: Time written to Bronze (UTC).
+      - name: processed_ts
+        logicalType: date
+        physicalType: TIMESTAMP
+        required: true
+        description: Time processed in Silver (UTC).
+    quality:
+      - name: max_quarantine_rate
+        description: Maximum percentage of quarantined/dropped rows allowed per run (5%).
+        type: custom
+        engine: spark-sql
+        implementation: "quarantine_ratio <= 0.05"
+        severity: error
+        customProperties:
+          - property: action
+            value: fail
+          - property: max_quarantine_pct
+            value: "5.0"
+slaProperties:
+  - property: latency
+    value: 15
+    unit: m
+  - property: frequency
+    value: 1
+    unit: m
+  - property: retention
+    value: 90
+    unit: d
